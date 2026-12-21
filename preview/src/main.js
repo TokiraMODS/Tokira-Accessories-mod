@@ -30,6 +30,21 @@ import midnightORingIcon from '../../src/main/resources/assets/tokira_accessorie
 import roseORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/rose_choker_o_ring.png?url';
 import obsidianORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/obsidian_spiked_collar_o_ring.png?url';
 import celestialORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/celestial_collar_o_ring.png?url';
+import fabricTextureUrl from '../../src/main/resources/assets/tokira_accessories/textures/models/neckwear/tokira_fabric.png?url';
+import leatherTextureUrl from '../../src/main/resources/assets/tokira_accessories/textures/models/neckwear/tokira_leather.png?url';
+import metalTextureUrl from '../../src/main/resources/assets/tokira_accessories/textures/models/neckwear/tokira_metal.png?url';
+import gemTextureUrl from '../../src/main/resources/assets/tokira_accessories/textures/models/neckwear/tokira_gem.png?url';
+import leafTextureUrl from '../../src/main/resources/assets/tokira_accessories/textures/models/neckwear/tokira_leaf.png?url';
+import shadowTextureUrl from '../../src/main/resources/assets/tokira_accessories/textures/models/neckwear/tokira_shadow.png?url';
+
+const surfaceTextureUrls = {
+  'tokira_fabric.png': fabricTextureUrl,
+  'tokira_leather.png': leatherTextureUrl,
+  'tokira_metal.png': metalTextureUrl,
+  'tokira_gem.png': gemTextureUrl,
+  'tokira_leaf.png': leafTextureUrl,
+  'tokira_shadow.png': shadowTextureUrl,
+};
 
 const accessories = [
   {
@@ -113,8 +128,8 @@ const accessories = [
     id: 'celestial_collar_o_ring',
     name: 'Celestial Collar with O-Ring',
     kind: 'STARLIGHT · O-RING',
-    formula: 'MIDNIGHT BLUE · BRASS · CELESTIAL O-RING',
-    detail: 'The celestial collar keeps its star pendant and adds a lower metal O-ring.',
+    formula: 'MIDNIGHT BLUE · BRASS · METAL O-RING',
+    detail: 'The celestial collar replaces its hanging star with a hollow, dimensional metal O-ring.',
     objUrl: celestialORingObjUrl,
     mtlUrl: celestialORingMtlUrl,
     icon: celestialORingIcon,
@@ -285,7 +300,11 @@ async function loadAccessory(definition) {
       return response.text();
     }),
   ]);
-  const materialCreator = new MTLLoader().parse(mtlText, '');
+  const resolvedMtlText = mtlText.replace(/^map_Kd\s+(.+)$/gm, (_match, texturePath) => {
+    const fileName = texturePath.trim().split(/[\\/]/).pop();
+    return `map_Kd ${surfaceTextureUrls[fileName] ?? texturePath.trim()}`;
+  });
+  const materialCreator = new MTLLoader().parse(resolvedMtlText, '');
   materialCreator.preload();
   for (const material of Object.values(materialCreator.materials)) {
     material.side = THREE.DoubleSide;
@@ -360,17 +379,31 @@ async function downloadModelPair() {
   const label = downloadButton.querySelector('span');
   label.textContent = 'PACKING MODEL…';
   try {
-    const [obj, mtl] = await Promise.all([
-      fetch(selectedAccessory.objUrl).then((response) => response.text()),
-      fetch(selectedAccessory.mtlUrl).then((response) => response.text()),
+    const textureFiles = Object.entries(surfaceTextureUrls);
+    const [objResponse, mtlResponse, ...textureResponses] = await Promise.all([
+      fetch(selectedAccessory.objUrl),
+      fetch(selectedAccessory.mtlUrl),
+      ...textureFiles.map(([, url]) => fetch(url)),
+    ]);
+    if (!objResponse.ok || !mtlResponse.ok || textureResponses.some((response) => !response.ok)) {
+      throw new Error(`Could not fetch all assets for ${selectedAccessory.filename}`);
+    }
+    const [obj, mtl, ...textureBlobs] = await Promise.all([
+      objResponse.text(),
+      mtlResponse.text(),
+      ...textureResponses.map((response) => response.blob()),
     ]);
     const zip = new JSZip();
-    zip.file(`${selectedAccessory.filename}.obj`, obj);
-    zip.file(`${selectedAccessory.filename}.mtl`, mtl);
+    zip.file(`models/neckwear/${selectedAccessory.filename}.obj`, obj);
+    zip.file(`models/neckwear/${selectedAccessory.filename}.mtl`, mtl);
+    textureFiles.forEach(([fileName], index) => {
+      zip.file(`textures/models/neckwear/${fileName}`, textureBlobs[index]);
+    });
     zip.file('MODEL_NOTES.txt', [
       `${selectedAccessory.name} — Tokira Accessories / Minecraft 26.3`,
       'Low-poly OBJ geometry in block-sized units. Local +Y points up; local +Z faces the player front.',
-      'Keep the .obj and matching .mtl together when importing. These are the same mesh/material files loaded by the Fabric renderer.',
+      'Keep the included models/ and textures/ folders intact so the OBJ material paths resolve.',
+      'The mesh, material maps, and opacity handling match the files used by the Fabric renderer.',
     ].join('\n'));
     const blob = await zip.generateAsync({ type: 'blob' });
     const url = URL.createObjectURL(blob);

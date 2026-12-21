@@ -1,7 +1,9 @@
-# Materials for rose_choker
+# Materials for rose_choker; all diffuse textures are fully opaque.
 newmtl rose
 Ka 0.180000 0.180000 0.180000
 Kd 0.470000 0.115000 0.235000
+map_Kd ../../textures/models/neckwear/tokira_fabric.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -9,6 +11,8 @@ illum 2
 newmtl shadow
 Ka 0.180000 0.180000 0.180000
 Kd 0.190000 0.045000 0.105000
+map_Kd ../../textures/models/neckwear/tokira_shadow.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -16,6 +20,8 @@ illum 2
 newmtl trim
 Ka 0.180000 0.180000 0.180000
 Kd 0.910000 0.455000 0.485000
+map_Kd ../../textures/models/neckwear/tokira_metal.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -23,6 +29,8 @@ illum 2
 newmtl metal
 Ka 0.180000 0.180000 0.180000
 Kd 0.940000 0.700000 0.520000
+map_Kd ../../textures/models/neckwear/tokira_metal.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -30,6 +38,8 @@ illum 2
 newmtl petal
 Ka 0.180000 0.180000 0.180000
 Kd 0.820000 0.105000 0.255000
+map_Kd ../../textures/models/neckwear/tokira_fabric.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -37,6 +47,8 @@ illum 2
 newmtl petal_light
 Ka 0.180000 0.180000 0.180000
 Kd 1.000000 0.285000 0.390000
+map_Kd ../../textures/models/neckwear/tokira_fabric.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -44,6 +56,8 @@ illum 2
 newmtl leaf
 Ka 0.180000 0.180000 0.180000
 Kd 0.175000 0.380000 0.235000
+map_Kd ../../textures/models/neckwear/tokira_leaf.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -51,6 +65,8 @@ illum 2
 newmtl pearl
 Ka 0.180000 0.180000 0.180000
 Kd 1.000000 0.850000 0.700000
+map_Kd ../../textures/models/neckwear/tokira_gem.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2

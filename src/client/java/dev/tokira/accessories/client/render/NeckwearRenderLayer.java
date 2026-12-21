@@ -9,8 +9,9 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
-/** Draws the selected, full 3D OBJ model over the player's neck in first- and third-person entity renders. */
+/** Draws the textured 3D OBJ model over the player's neck in first- and third-person entity renders. */
 public final class NeckwearRenderLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     public NeckwearRenderLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
@@ -41,11 +42,13 @@ public final class NeckwearRenderLayer extends RenderLayer<AvatarRenderState, Pl
         // This pivot puts the band just below the head while the extra flip converts the OBJ to model space.
         poseStack.translate(0.0F, -1.43F, 0.0F);
         poseStack.scale(1.0F, -1.0F, 1.0F);
-        nodeCollector.submitCustomGeometry(
-                poseStack,
-                RenderTypes.debugFilledBox(),
-                (pose, vertices) -> mesh.submit(pose, vertices)
-        );
+        for (Identifier texture : mesh.textureLayers()) {
+            nodeCollector.submitCustomGeometry(
+                    poseStack,
+                    RenderTypes.entityCutout(texture),
+                    (pose, vertices) -> mesh.submit(pose, vertices, texture, light)
+            );
+        }
         poseStack.popPose();
     }
 }

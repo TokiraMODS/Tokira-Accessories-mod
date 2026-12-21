@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/tokira_accessories"
 MODELS = ASSETS / "models/neckwear"
+MESH_TEXTURES = ASSETS / "textures/models/neckwear"
 ITEM_TEXTURES = ASSETS / "textures/item"
 ITEM_MODELS = ASSETS / "models/item"
 ITEM_DEFS = ASSETS / "items"
@@ -29,9 +30,27 @@ ORING_VARIANTS = {
         "base": "obsidian_spiked_collar", "band_bottom": -0.083, "front_z": 0.140, "center_y": -0.194,
     },
     "celestial_collar_o_ring": {
-        "base": "celestial_collar", "band_bottom": -0.060, "front_z": 0.136, "center_y": -0.209,
+        "base": "celestial_collar", "band_bottom": -0.060, "front_z": 0.136, "center_y": -0.120,
+        "remove_materials": ("moon",),
     },
 }
+
+
+def material_texture_name(material: str) -> str:
+    if material in {"metal", "trim", "bronze", "silver"}:
+        texture = "tokira_metal.png"
+    elif material in {"gem", "glint", "turquoise", "moon", "pearl"}:
+        texture = "tokira_gem.png"
+    elif material == "leaf":
+        texture = "tokira_leaf.png"
+    elif material == "shadow":
+        texture = "tokira_shadow.png"
+    elif material == "leather":
+        texture = "tokira_leather.png"
+    else:
+        texture = "tokira_fabric.png"
+    # MTL resolves map_Kd relative to models/neckwear; mirror the game resource layout.
+    return f"../../textures/models/neckwear/{texture}"
 
 
 class ObjBuilder:
@@ -53,25 +72,44 @@ class ObjBuilder:
 
     def write(self) -> None:
         MODELS.mkdir(parents=True, exist_ok=True)
+        minimum_y = min(vertex[1] for vertex in self.vertices)
+        y_range = max(max(vertex[1] for vertex in self.vertices) - minimum_y, 0.000001)
+        faces_with_uv = []
+        texture_coordinates: list[tuple[float, float]] = []
+        for material, face in self.faces:
+            us = [((math.atan2(self.vertices[index - 1][0], self.vertices[index - 1][2]) / math.tau) + 0.5) % 1.0 for index in face]
+            if max(us) - min(us) > 0.5:
+                us = [u + 1.0 if u < 0.5 else u for u in us]
+            uv_indices = []
+            for vertex_index, u in zip(face, us):
+                y = self.vertices[vertex_index - 1][1]
+                texture_coordinates.append((u, (y - minimum_y) / y_range))
+                uv_indices.append(len(texture_coordinates))
+            faces_with_uv.append((material, face, uv_indices))
+
         with (MODELS / f"{self.name}.obj").open("w", encoding="utf-8") as out:
             out.write(f"# Tokira Accessories low-poly mesh: {self.name}\n")
             out.write(f"mtllib {self.name}.mtl\n")
-            out.write("# Dimensions are in block-sized units; local Y is up.\n")
+            out.write("# Dimensions are in block-sized units; local Y is up. UVs wrap around the neck.\n")
             for x, y, z in self.vertices:
                 out.write(f"v {x:.6f} {y:.6f} {z:.6f}\n")
+            for u, v in texture_coordinates:
+                out.write(f"vt {u:.6f} {v:.6f}\n")
             current = None
-            for material, face in self.faces:
+            for material, face, uv_indices in faces_with_uv:
                 if material != current:
                     current = material
                     out.write(f"usemtl {current}\n")
-                out.write("f " + " ".join(map(str, face)) + "\n")
+                out.write("f " + " ".join(f"{vertex}/{uv}" for vertex, uv in zip(face, uv_indices)) + "\n")
         with (MODELS / f"{self.name}.mtl").open("w", encoding="utf-8") as out:
-            out.write(f"# Materials for {self.name}\n")
+            out.write(f"# Materials for {self.name}; all diffuse textures are fully opaque.\n")
             materials = list(self.materials.items())
             for index, (name, color) in enumerate(materials):
                 out.write(f"newmtl {name}\n")
                 out.write("Ka 0.180000 0.180000 0.180000\n")
                 out.write(f"Kd {color}\n")
+                out.write(f"map_Kd {material_texture_name(name)}\n")
+                out.write("d 1.000000\n")
                 out.write("Ks 0.220000 0.220000 0.220000\n")
                 out.write("Ns 36.000000\n")
                 out.write("illum 2\n")
@@ -98,27 +136,34 @@ def add_band(
     bottom_material: str | None = None,
     segments: int = 32,
 ) -> None:
-    outer_top: list[int] = []
-    outer_bottom: list[int] = []
-    inner_top: list[int] = []
-    inner_bottom: list[int] = []
+    height = abs(y_bottom - y_top)
+    direction = 1.0 if y_bottom >= y_top else -1.0
+    bevel = min(0.006, height * 0.24, (outer_x - inner_x) * 0.22, (outer_z - inner_z) * 0.22)
+    profile_y = (y_top, y_top + direction * bevel, y_bottom - direction * bevel, y_bottom)
+    outer_x_profile = (outer_x - bevel, outer_x, outer_x, outer_x - bevel)
+    outer_z_profile = (outer_z - bevel, outer_z, outer_z, outer_z - bevel)
+    inner_x_profile = (inner_x + bevel, inner_x, inner_x, inner_x + bevel)
+    inner_z_profile = (inner_z + bevel, inner_z, inner_z, inner_z + bevel)
+    outer: list[list[int]] = [[] for _ in profile_y]
+    inner: list[list[int]] = [[] for _ in profile_y]
+
     for i in range(segments):
         angle = math.tau * i / segments
         cosine, sine = math.cos(angle), math.sin(angle)
-        outer_top.append(obj.vertex(outer_x * cosine, y_top, outer_z * sine))
-        outer_bottom.append(obj.vertex(outer_x * cosine, y_bottom, outer_z * sine))
-        inner_top.append(obj.vertex(inner_x * cosine, y_top, inner_z * sine))
-        inner_bottom.append(obj.vertex(inner_x * cosine, y_bottom, inner_z * sine))
+        for layer, y in enumerate(profile_y):
+            outer[layer].append(obj.vertex(outer_x_profile[layer] * cosine, y, outer_z_profile[layer] * sine))
+            inner[layer].append(obj.vertex(inner_x_profile[layer] * cosine, y, inner_z_profile[layer] * sine))
 
     top_mat = top_material or material
     bottom_mat = bottom_material or material
     for i in range(segments):
         j = (i + 1) % segments
-        # Outside, inside, upper lip, lower lip. Every surface is real mesh geometry.
-        obj.quad(material, outer_top[i], outer_bottom[i], outer_bottom[j], outer_top[j])
-        obj.quad(inner_material, inner_top[j], inner_bottom[j], inner_bottom[i], inner_top[i])
-        obj.quad(top_mat, outer_top[j], outer_top[i], inner_top[i], inner_top[j])
-        obj.quad(bottom_mat, outer_bottom[i], outer_bottom[j], inner_bottom[j], inner_bottom[i])
+        for layer in range(len(profile_y) - 1):
+            # Separate bevel rings soften both band edges and expose a bright chamfer.
+            obj.quad(material, outer[layer][i], outer[layer + 1][i], outer[layer + 1][j], outer[layer][j])
+            obj.quad(inner_material, inner[layer][j], inner[layer + 1][j], inner[layer + 1][i], inner[layer][i])
+        obj.quad(top_mat, outer[0][j], outer[0][i], inner[0][i], inner[0][j])
+        obj.quad(bottom_mat, outer[-1][i], outer[-1][j], inner[-1][j], inner[-1][i])
 
 
 def add_box(obj: ObjBuilder, center: tuple[float, float, float], size: tuple[float, float, float], material: str) -> None:
@@ -386,7 +431,8 @@ def build_models() -> None:
         base = models[spec["base"]]
         variant = ObjBuilder(variant_name, dict(base.materials))
         variant.vertices = base.vertices.copy()
-        variant.faces = base.faces.copy()
+        removed_materials = set(spec.get("remove_materials", ()))
+        variant.faces = [face for face in base.faces if face[0] not in removed_materials]
         add_o_ring(
             variant,
             band_bottom=spec["band_bottom"],
@@ -455,6 +501,36 @@ class PixelArt:
         png = b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", header) + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + png_chunk(b"IEND", b"")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(png)
+
+
+def make_mesh_texture(style: str) -> PixelArt:
+    image = PixelArt(32, 32)
+    for y in range(32):
+        for x in range(32):
+            if style == "fabric":
+                value = 224 - (18 if x % 4 == 0 else 0) - (12 if y % 4 == 0 else 0)
+            elif style == "leather":
+                grain = (x * 17 + y * 29 + (x * y) % 11) % 23
+                value = 202 + grain - (22 if (x + 2 * y) % 9 == 0 else 0)
+            elif style == "metal":
+                value = 174 + round(72 * (0.5 + 0.5 * math.cos(math.tau * x / 32)))
+                if y % 8 == 0:
+                    value = min(255, value + 8)
+            elif style == "gem":
+                facet = (x // 4 + y // 4) % 2
+                value = (226 if facet else 176) + ((x + y) % 4) * 5
+            elif style == "leaf":
+                value = 210 - (28 if x % 8 in (0, 1) else 0) + (y % 4) * 3
+            else:  # shadow: opaque, low-contrast texture so the collar itself never alpha-fades.
+                value = 226 - (9 if (x + y) % 7 == 0 else 0)
+            value = max(0, min(255, value))
+            image.put(x, y, (value, value, value, 255))
+    return image
+
+
+def write_mesh_textures() -> None:
+    for style in ("fabric", "leather", "metal", "gem", "leaf", "shadow"):
+        make_mesh_texture(style).save(MESH_TEXTURES / f"tokira_{style}.png")
 
 
 def make_icon(name: str, *, base: tuple[int, int, int, int], edge: tuple[int, int, int, int], charm: tuple[int, int, int, int], detail: str) -> PixelArt:
@@ -572,7 +648,15 @@ def write_item_json() -> None:
         if name == "o_ring":
             image = make_o_ring_icon()
         elif name in ORING_VARIANTS:
-            image = make_icon(name, **icons[ORING_VARIANTS[name]["base"]])
+            base_name = ORING_VARIANTS[name]["base"]
+            icon_style = dict(icons[base_name])
+            if base_name == "celestial_collar":
+                # Retain the two small collar stars, but replace the hanging star charm with the O-ring.
+                icon_style["detail"] = "plain"
+            image = make_icon(name, **icon_style)
+            if base_name == "celestial_collar":
+                image.put(8, 12, (235, 231, 194, 255))
+                image.put(24, 12, (235, 231, 194, 255))
             add_o_ring_icon_detail(image)
         else:
             image = make_icon(name, **icons[name])
@@ -622,8 +706,9 @@ def write_item_json() -> None:
 
 def main() -> None:
     build_models()
+    write_mesh_textures()
     write_item_json()
-    print("Generated eight OBJ/MTL neckwear meshes, the O-Ring component, icons, recipes, and recipe advancements.")
+    print("Generated eight UV-mapped OBJ/MTL neckwear meshes, opaque surface textures, the O-Ring item, icons, and recipes.")
 
 
 if __name__ == "__main__":

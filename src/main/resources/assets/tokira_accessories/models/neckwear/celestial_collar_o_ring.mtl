@@ -1,7 +1,9 @@
-# Materials for celestial_collar_o_ring
+# Materials for celestial_collar_o_ring; all diffuse textures are fully opaque.
 newmtl midnight
 Ka 0.180000 0.180000 0.180000
 Kd 0.055000 0.105000 0.270000
+map_Kd ../../textures/models/neckwear/tokira_fabric.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -9,6 +11,8 @@ illum 2
 newmtl shadow
 Ka 0.180000 0.180000 0.180000
 Kd 0.020000 0.040000 0.120000
+map_Kd ../../textures/models/neckwear/tokira_shadow.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -16,6 +20,8 @@ illum 2
 newmtl trim
 Ka 0.180000 0.180000 0.180000
 Kd 0.900000 0.610000 0.245000
+map_Kd ../../textures/models/neckwear/tokira_metal.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -23,6 +29,8 @@ illum 2
 newmtl metal
 Ka 0.180000 0.180000 0.180000
 Kd 1.000000 0.785000 0.390000
+map_Kd ../../textures/models/neckwear/tokira_metal.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -30,6 +38,8 @@ illum 2
 newmtl turquoise
 Ka 0.180000 0.180000 0.180000
 Kd 0.120000 0.690000 0.730000
+map_Kd ../../textures/models/neckwear/tokira_gem.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -37,6 +47,8 @@ illum 2
 newmtl silver
 Ka 0.180000 0.180000 0.180000
 Kd 0.720000 0.870000 0.930000
+map_Kd ../../textures/models/neckwear/tokira_metal.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
@@ -44,6 +56,8 @@ illum 2
 newmtl moon
 Ka 0.180000 0.180000 0.180000
 Kd 0.950000 0.870000 0.590000
+map_Kd ../../textures/models/neckwear/tokira_gem.png
+d 1.000000
 Ks 0.220000 0.220000 0.220000
 Ns 36.000000
 illum 2
