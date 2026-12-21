@@ -2,6 +2,7 @@ package dev.tokira.accessories.item;
 
 import dev.tokira.accessories.data.NeckwearAttachments;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -59,7 +60,7 @@ public final class NeckwearItem extends Item {
     private static void giveBack(Player player, NeckwearItem item) {
         ItemStack returned = new ItemStack(item);
         if (!player.addItem(returned)) {
-            player.drop(returned, false, false);
+            player.drop(returned, false, Prediction.SERVER_ONLY);
         }
     }
 }
