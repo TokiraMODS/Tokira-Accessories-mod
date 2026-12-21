@@ -34,10 +34,15 @@ jobs:
               printf '::error title=Gradle build diagnostic::%s\n' "$line"
             done
           fi
+      - name: Report built JAR filenames
+        run: |
+          while IFS= read -r filename; do
+            printf '::notice title=Built JAR::%s\n' "$filename"
+          done < <(find build/libs -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | sort)
       - name: Upload installable mod jar
         uses: actions/upload-artifact@v7
         with:
           name: tokira-accessories-minecraft-26.3
-          path: build/libs/tokira-accessories-1.0.0.jar
+          path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
