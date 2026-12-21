@@ -1,0 +1,9 @@
+{
+  "itemGroup.tokira_accessories.main": "Tokira Accessories",
+  "item.tokira_accessories.midnight_choker": "Midnight Choker",
+  "item.tokira_accessories.rose_choker": "Rose Choker",
+  "item.tokira_accessories.obsidian_spiked_collar": "Obsidian Spiked Collar",
+  "item.tokira_accessories.celestial_collar": "Celestial Collar",
+  "message.tokira_accessories.equipped": "You put on the neck accessory.",
+  "message.tokira_accessories.removed": "You take off the neck accessory."
+}

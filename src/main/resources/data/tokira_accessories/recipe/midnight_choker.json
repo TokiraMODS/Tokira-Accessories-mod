@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "tokira_accessories_neckwear",
+  "ingredients": [
+    "minecraft:black_dye",
+    "minecraft:leather",
+    "minecraft:gold_nugget",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "tokira_accessories:midnight_choker"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "tokira_accessories_neckwear",
+  "ingredients": [
+    "minecraft:lapis_lazuli",
+    "minecraft:leather",
+    "minecraft:gold_ingot",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "tokira_accessories:celestial_collar"
+  }
+}

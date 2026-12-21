@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "tokira_accessories",
+  "version": "${version}",
+  "name": "Tokira Accessories",
+  "description": "Wearable 3D chokers and collars for Minecraft 26.3.",
+  "authors": ["TokiraMODS"],
+  "contact": {
+    "sources": "https://github.com/TokiraMODS/Tokira-Accessories-mod"
+  },
+  "license": "MIT",
+  "icon": "assets/tokira_accessories/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.tokira.accessories.TokiraAccessories"
+    ],
+    "client": [
+      "dev.tokira.accessories.client.TokiraAccessoriesClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "tokira_accessories.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

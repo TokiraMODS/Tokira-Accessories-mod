@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "tokira_accessories_neckwear",
+  "ingredients": [
+    "minecraft:pink_dye",
+    "minecraft:leather",
+    "minecraft:red_dye",
+    "minecraft:gold_nugget"
+  ],
+  "result": {
+    "id": "tokira_accessories:rose_choker"
+  }
+}

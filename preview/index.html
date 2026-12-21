@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111316" />
+    <meta name="description" content="Interactive 3D preview of Tokira chokers and collars for Minecraft Fabric 26.3." />
+    <title>Tokira Accessories — 3D Neckwear Lab</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true"><span>T</span><i></i></div>
+          <div class="brand-copy">
+            <strong>TOKIRA</strong>
+            <span>ACCESSORIES STUDIO</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="live-pill"><i></i> BROWSER PREVIEW</span>
+          <span class="version-pill">MINECRAFT 26.3 <b>·</b> FABRIC</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="preview-stage" aria-label="Interactive player neckwear preview">
+          <div class="stage-head">
+            <div class="stage-label">
+              <span class="eyebrow">NECKWEAR LAB</span>
+              <span class="stage-subtitle">PLAYER MODEL MOCKUP <span class="separator">/</span> FRONT + BACK</span>
+            </div>
+            <div class="stage-actions">
+              <button class="icon-button" id="flip-view" type="button" aria-label="Turn player around" title="Turn player around">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7H4V3.5M4.2 7.1A8.5 8.5 0 0 1 19 5.4M16.5 17H20v3.5m-.2-3.6A8.5 8.5 0 0 1 5 18.6"/></svg>
+              </button>
+              <button class="reset-button" id="reset-view" type="button">RESET VIEW</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="viewer" aria-label="3D player wearing a selected Tokira neck accessory"></canvas>
+            <div class="canvas-corner corner-top-left"><span class="corner-dot"></span> 3D MODEL VIEW</div>
+            <div class="canvas-corner corner-top-right">01 <span>/</span> 04</div>
+            <div class="canvas-bottom-note"><span class="mouse-icon">↔</span> DRAG TO ORBIT <b>·</b> SCROLL TO ZOOM</div>
+            <div class="model-caption">
+              <div class="caption-index">TOKIRA <span>26.3</span></div>
+              <div class="caption-name" id="caption-name">Midnight Choker</div>
+              <div class="caption-detail" id="caption-detail">VELVET · GOLD TRIM · AMETHYST</div>
+            </div>
+          </div>
+
+          <div class="stage-footer">
+            <div class="material-note"><span class="material-swatch"></span><span id="material-note">A close-fitting velvet band with a tiny dimensional gemstone.</span></div>
+            <div class="model-size">LOW-POLY MESH <span>·</span> OBJ + MTL</div>
+          </div>
+        </section>
+
+        <aside class="control-panel">
+          <div class="intro-block">
+            <div class="eyebrow">MADE FOR YOUR CHARACTER</div>
+            <h1>Small detail.<br /><em>Big character.</em></h1>
+            <p>Four neck pieces, modeled in 3D and made to sit right on the player neck. No game install needed to take a closer look.</p>
+          </div>
+
+          <section class="collection-section">
+            <div class="section-heading">
+              <div><span class="eyebrow">THE COLLECTION</span><span class="section-count">04 PIECES</span></div>
+              <span class="section-line"></span>
+            </div>
+            <div class="accessory-list" id="accessory-list"></div>
+          </section>
+
+          <section class="skin-section">
+            <div class="skin-heading">
+              <div><span class="eyebrow">PLAYER NECK</span><span class="skin-subtitle">SKIN TONE</span></div>
+              <span class="selected-skin" id="skin-name">WARM</span>
+            </div>
+            <div class="skin-swatches" role="group" aria-label="Choose player skin tone">
+              <button class="skin-swatch is-selected" data-skin="#d19a76" data-name="WARM" type="button" aria-label="Warm skin tone"></button>
+              <button class="skin-swatch" data-skin="#efc7a1" data-name="SAND" type="button" aria-label="Sand skin tone"></button>
+              <button class="skin-swatch" data-skin="#8d5b45" data-name="UMBER" type="button" aria-label="Umber skin tone"></button>
+              <button class="skin-swatch" data-skin="#f0d1c3" data-name="PORCELAIN" type="button" aria-label="Porcelain skin tone"></button>
+            </div>
+          </section>
+
+          <div class="download-card">
+            <div class="download-copy">
+              <span class="eyebrow">TAKE THE MODEL WITH YOU</span>
+              <strong>Selected neckwear mesh</strong>
+              <small>OBJ geometry + matching MTL materials</small>
+            </div>
+            <button id="download-model" class="download-button" type="button" aria-label="Download selected 3D model">
+              <span>DOWNLOAD MODEL</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
+            </button>
+          </div>
+
+          <div class="panel-footnote"><span class="footnote-check">✓</span> Real mesh preview — these exact OBJ assets are used by the in-game renderer.</div>
+        </aside>
+      </main>
+
+      <footer class="footerbar">
+        <span>DESIGNED BY <strong>TOKIRA MODS</strong></span>
+        <span class="footer-center">DRAG THE PLAYER TO INSPECT EVERY ANGLE</span>
+        <span>CLIENT-SIDE PREVIEW <i>·</i> NO GAME REQUIRED</span>
+      </footer>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

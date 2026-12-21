@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "tokira_accessories_neckwear",
+  "ingredients": [
+    "minecraft:black_dye",
+    "minecraft:leather",
+    "minecraft:iron_nugget",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "tokira_accessories:obsidian_spiked_collar"
+  }
+}

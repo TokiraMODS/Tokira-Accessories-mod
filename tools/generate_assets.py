@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""Generate the low-poly OBJ/MTL accessory meshes, item icons, and resource JSON."""
+
+from __future__ import annotations
+
+import math
+import struct
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "src/main/resources/assets/tokira_accessories"
+MODELS = ASSETS / "models/neckwear"
+ITEM_TEXTURES = ASSETS / "textures/item"
+ITEM_MODELS = ASSETS / "models/item"
+ITEM_DEFS = ASSETS / "items"
+DATA = ROOT / "src/main/resources/data/tokira_accessories"
+
+
+class ObjBuilder:
+    def __init__(self, name: str, materials: dict[str, str]):
+        self.name = name
+        self.materials = materials
+        self.vertices: list[tuple[float, float, float]] = []
+        self.faces: list[tuple[str, tuple[int, ...]]] = []
+
+    def vertex(self, x: float, y: float, z: float) -> int:
+        self.vertices.append((x, y, z))
+        return len(self.vertices)
+
+    def face(self, material: str, *points: int) -> None:
+        self.faces.append((material, tuple(points)))
+
+    def quad(self, material: str, a: int, b: int, c: int, d: int) -> None:
+        self.face(material, a, b, c, d)
+
+    def write(self) -> None:
+        MODELS.mkdir(parents=True, exist_ok=True)
+        with (MODELS / f"{self.name}.obj").open("w", encoding="utf-8") as out:
+            out.write(f"# Tokira Accessories low-poly mesh: {self.name}\n")
+            out.write(f"mtllib {self.name}.mtl\n")
+            out.write("# Dimensions are in block-sized units; local Y is up.\n")
+            for x, y, z in self.vertices:
+                out.write(f"v {x:.6f} {y:.6f} {z:.6f}\n")
+            current = None
+            for material, face in self.faces:
+                if material != current:
+                    current = material
+                    out.write(f"usemtl {current}\n")
+                out.write("f " + " ".join(map(str, face)) + "\n")
+        with (MODELS / f"{self.name}.mtl").open("w", encoding="utf-8") as out:
+            out.write(f"# Materials for {self.name}\n")
+            materials = list(self.materials.items())
+            for index, (name, color) in enumerate(materials):
+                out.write(f"newmtl {name}\n")
+                out.write("Ka 0.180000 0.180000 0.180000\n")
+                out.write(f"Kd {color}\n")
+                out.write("Ks 0.220000 0.220000 0.220000\n")
+                out.write("Ns 36.000000\n")
+                out.write("illum 2\n")
+                if index < len(materials) - 1:
+                    out.write("\n")
+
+
+def material_set(**values: str) -> dict[str, str]:
+    return values
+
+
+def add_band(
+    obj: ObjBuilder,
+    *,
+    outer_x: float,
+    outer_z: float,
+    inner_x: float,
+    inner_z: float,
+    y_top: float,
+    y_bottom: float,
+    material: str,
+    inner_material: str = "shadow",
+    top_material: str | None = None,
+    bottom_material: str | None = None,
+    segments: int = 32,
+) -> None:
+    outer_top: list[int] = []
+    outer_bottom: list[int] = []
+    inner_top: list[int] = []
+    inner_bottom: list[int] = []
+    for i in range(segments):
+        angle = math.tau * i / segments
+        cosine, sine = math.cos(angle), math.sin(angle)
+        outer_top.append(obj.vertex(outer_x * cosine, y_top, outer_z * sine))
+        outer_bottom.append(obj.vertex(outer_x * cosine, y_bottom, outer_z * sine))
+        inner_top.append(obj.vertex(inner_x * cosine, y_top, inner_z * sine))
+        inner_bottom.append(obj.vertex(inner_x * cosine, y_bottom, inner_z * sine))
+
+    top_mat = top_material or material
+    bottom_mat = bottom_material or material
+    for i in range(segments):
+        j = (i + 1) % segments
+        # Outside, inside, upper lip, lower lip. Every surface is real mesh geometry.
+        obj.quad(material, outer_top[i], outer_bottom[i], outer_bottom[j], outer_top[j])
+        obj.quad(inner_material, inner_top[j], inner_bottom[j], inner_bottom[i], inner_top[i])
+        obj.quad(top_mat, outer_top[j], outer_top[i], inner_top[i], inner_top[j])
+        obj.quad(bottom_mat, outer_bottom[i], outer_bottom[j], inner_bottom[j], inner_bottom[i])
+
+
+def add_box(obj: ObjBuilder, center: tuple[float, float, float], size: tuple[float, float, float], material: str) -> None:
+    cx, cy, cz = center
+    sx, sy, sz = (v / 2 for v in size)
+    v = [
+        obj.vertex(cx - sx, cy - sy, cz - sz),
+        obj.vertex(cx + sx, cy - sy, cz - sz),
+        obj.vertex(cx + sx, cy + sy, cz - sz),
+        obj.vertex(cx - sx, cy + sy, cz - sz),
+        obj.vertex(cx - sx, cy - sy, cz + sz),
+        obj.vertex(cx + sx, cy - sy, cz + sz),
+        obj.vertex(cx + sx, cy + sy, cz + sz),
+        obj.vertex(cx - sx, cy + sy, cz + sz),
+    ]
+    for face in (
+        (0, 1, 2, 3), (5, 4, 7, 6), (4, 0, 3, 7),
+        (1, 5, 6, 2), (3, 2, 6, 7), (4, 5, 1, 0),
+    ):
+        obj.quad(material, *(v[i] for i in face))
+
+
+def add_octahedron(obj: ObjBuilder, center: tuple[float, float, float], scale: tuple[float, float, float], material: str) -> None:
+    cx, cy, cz = center
+    sx, sy, sz = scale
+    top = obj.vertex(cx, cy + sy, cz)
+    bottom = obj.vertex(cx, cy - sy, cz)
+    around = [
+        obj.vertex(cx + sx, cy, cz),
+        obj.vertex(cx, cy, cz + sz),
+        obj.vertex(cx - sx, cy, cz),
+        obj.vertex(cx, cy, cz - sz),
+    ]
+    for i in range(4):
+        j = (i + 1) % 4
+        obj.face(material, top, around[i], around[j])
+        obj.face(material, bottom, around[j], around[i])
+
+
+def add_uv_sphere(
+    obj: ObjBuilder,
+    center: tuple[float, float, float],
+    scale: tuple[float, float, float],
+    material: str,
+    longitude: int = 10,
+    latitude: int = 5,
+) -> None:
+    cx, cy, cz = center
+    sx, sy, sz = scale
+    rows: list[list[int]] = []
+    for row in range(latitude + 1):
+        phi = -math.pi / 2 + math.pi * row / latitude
+        ring: list[int] = []
+        for col in range(longitude):
+            theta = math.tau * col / longitude
+            ring.append(obj.vertex(
+                cx + sx * math.cos(phi) * math.cos(theta),
+                cy + sy * math.sin(phi),
+                cz + sz * math.cos(phi) * math.sin(theta),
+            ))
+        rows.append(ring)
+    for row in range(latitude):
+        for col in range(longitude):
+            nxt = (col + 1) % longitude
+            obj.quad(material, rows[row][col], rows[row + 1][col], rows[row + 1][nxt], rows[row][nxt])
+
+
+def add_star(obj: ObjBuilder, center: tuple[float, float, float], radius: float, material: str, depth: float = 0.012) -> None:
+    cx, cy, cz = center
+    outer: list[tuple[float, float]] = []
+    for i in range(10):
+        angle = math.pi / 2 + math.tau * i / 10
+        r = radius if i % 2 == 0 else radius * 0.43
+        outer.append((cx + math.cos(angle) * r, cy + math.sin(angle) * r))
+    front_center = obj.vertex(cx, cy, cz + depth / 2)
+    back_center = obj.vertex(cx, cy, cz - depth / 2)
+    front = [obj.vertex(x, y, cz + depth / 2) for x, y in outer]
+    back = [obj.vertex(x, y, cz - depth / 2) for x, y in outer]
+    for i in range(10):
+        j = (i + 1) % 10
+        obj.face(material, front_center, front[i], front[j])
+        obj.face(material, back_center, back[j], back[i])
+        obj.quad(material, front[i], back[i], back[j], front[j])
+
+
+def add_spike(obj: ObjBuilder, angle: float, outer_x: float, outer_z: float, material: str = "metal") -> None:
+    ux, uz = math.cos(angle), math.sin(angle)
+    tx, tz = -uz, ux
+    base_x, base_z = outer_x * ux, outer_z * uz
+    base_y = 0.0
+    base_radius = 0.018
+    base: list[int] = []
+    for i in range(6):
+        phi = math.tau * i / 6
+        base.append(obj.vertex(
+            base_x + tx * math.cos(phi) * base_radius,
+            base_y + math.sin(phi) * base_radius,
+            base_z + tz * math.cos(phi) * base_radius,
+        ))
+    tip = obj.vertex(base_x + ux * 0.055, base_y + 0.006, base_z + uz * 0.055)
+    center = obj.vertex(base_x, base_y, base_z)
+    for i in range(6):
+        j = (i + 1) % 6
+        obj.face(material, base[i], base[j], tip)
+        obj.face("trim", center, base[j], base[i])
+
+
+def add_front_buckle(obj: ObjBuilder, outer_z: float, y: float = 0.0, material: str = "metal", gem_material: str | None = None) -> None:
+    add_box(obj, (0.0, y, outer_z + 0.006), (0.115, 0.060, 0.018), material)
+    if gem_material:
+        add_octahedron(obj, (0.0, y - 0.002, outer_z + 0.023), (0.022, 0.028, 0.014), gem_material)
+
+
+def build_models() -> None:
+    # Local +Z is the mannequin's front. The mesh itself is centered on the neck.
+    models: dict[str, ObjBuilder] = {}
+
+    midnight = ObjBuilder("midnight_choker", material_set(
+        velvet="0.105000 0.063000 0.105000", shadow="0.035000 0.026000 0.050000",
+        trim="0.840000 0.600000 0.245000", metal="0.960000 0.755000 0.345000",
+        gem="0.460000 0.180000 0.600000", glint="1.000000 0.900000 0.610000",
+    ))
+    add_band(midnight, outer_x=0.158, outer_z=0.132, inner_x=0.132, inner_z=0.106,
+             y_top=-0.052, y_bottom=0.052, material="velvet", inner_material="shadow")
+    add_band(midnight, outer_x=0.160, outer_z=0.134, inner_x=0.131, inner_z=0.105,
+             y_top=-0.052, y_bottom=-0.039, material="trim", inner_material="trim")
+    add_band(midnight, outer_x=0.160, outer_z=0.134, inner_x=0.131, inner_z=0.105,
+             y_top=0.039, y_bottom=0.052, material="trim", inner_material="trim")
+    add_front_buckle(midnight, 0.136, y=0.0, material="metal", gem_material="gem")
+    add_octahedron(midnight, (-0.102, -0.006, 0.118), (0.010, 0.010, 0.008), "glint")
+    add_octahedron(midnight, (0.102, -0.006, 0.118), (0.010, 0.010, 0.008), "glint")
+    models[midnight.name] = midnight
+
+    rose = ObjBuilder("rose_choker", material_set(
+        rose="0.470000 0.115000 0.235000", shadow="0.190000 0.045000 0.105000",
+        trim="0.910000 0.455000 0.485000", metal="0.940000 0.700000 0.520000",
+        petal="0.820000 0.105000 0.255000", petal_light="1.000000 0.285000 0.390000",
+        leaf="0.175000 0.380000 0.235000", pearl="1.000000 0.850000 0.700000",
+    ))
+    add_band(rose, outer_x=0.158, outer_z=0.132, inner_x=0.132, inner_z=0.106,
+             y_top=-0.052, y_bottom=0.052, material="rose", inner_material="shadow")
+    add_band(rose, outer_x=0.160, outer_z=0.134, inner_x=0.131, inner_z=0.105,
+             y_top=-0.052, y_bottom=-0.041, material="trim", inner_material="trim")
+    add_band(rose, outer_x=0.160, outer_z=0.134, inner_x=0.131, inner_z=0.105,
+             y_top=0.041, y_bottom=0.052, material="trim", inner_material="trim")
+    # Small dimensional rose pendant rather than a flat decal.
+    for i in range(5):
+        angle = math.tau * i / 5
+        add_uv_sphere(rose, (math.cos(angle) * 0.019, -0.080 + math.sin(angle) * 0.012, 0.145),
+                      (0.021, 0.018, 0.012), "petal_light" if i % 2 == 0 else "petal", 8, 4)
+    add_uv_sphere(rose, (0.0, -0.080, 0.160), (0.017, 0.018, 0.015), "petal", 8, 4)
+    add_uv_sphere(rose, (-0.032, -0.065, 0.135), (0.018, 0.008, 0.007), "leaf", 8, 3)
+    add_uv_sphere(rose, (0.032, -0.065, 0.135), (0.018, 0.008, 0.007), "leaf", 8, 3)
+    add_octahedron(rose, (-0.112, 0.0, 0.115), (0.008, 0.008, 0.008), "pearl")
+    add_octahedron(rose, (0.112, 0.0, 0.115), (0.008, 0.008, 0.008), "pearl")
+    models[rose.name] = rose
+
+    obsidian = ObjBuilder("obsidian_spiked_collar", material_set(
+        leather="0.065000 0.071000 0.090000", shadow="0.025000 0.028000 0.040000",
+        trim="0.390000 0.420000 0.485000", metal="0.760000 0.800000 0.860000",
+        bronze="0.740000 0.445000 0.190000", gem="0.180000 0.365000 0.635000",
+    ))
+    add_band(obsidian, outer_x=0.165, outer_z=0.138, inner_x=0.132, inner_z=0.105,
+             y_top=-0.083, y_bottom=0.083, material="leather", inner_material="shadow")
+    add_band(obsidian, outer_x=0.167, outer_z=0.140, inner_x=0.130, inner_z=0.103,
+             y_top=-0.083, y_bottom=-0.067, material="bronze", inner_material="bronze")
+    add_band(obsidian, outer_x=0.167, outer_z=0.140, inner_x=0.130, inner_z=0.103,
+             y_top=0.067, y_bottom=0.083, material="bronze", inner_material="bronze")
+    add_front_buckle(obsidian, 0.143, material="bronze", gem_material="gem")
+    for i in range(10):
+        angle = math.tau * i / 10 + math.pi / 10
+        if math.sin(angle) > 0.84 and abs(math.cos(angle)) < 0.35:
+            continue
+        add_spike(obsidian, angle, 0.169, 0.142, "metal")
+    for i in range(12):
+        angle = math.tau * i / 12
+        add_octahedron(obsidian, (0.166 * math.cos(angle), 0.0, 0.139 * math.sin(angle)),
+                       (0.008, 0.008, 0.008), "trim")
+    models[obsidian.name] = obsidian
+
+    celestial = ObjBuilder("celestial_collar", material_set(
+        midnight="0.055000 0.105000 0.270000", shadow="0.020000 0.040000 0.120000",
+        trim="0.900000 0.610000 0.245000", metal="1.000000 0.785000 0.390000",
+        turquoise="0.120000 0.690000 0.730000", silver="0.720000 0.870000 0.930000",
+        moon="0.950000 0.870000 0.590000",
+    ))
+    add_band(celestial, outer_x=0.160, outer_z=0.134, inner_x=0.133, inner_z=0.107,
+             y_top=-0.060, y_bottom=0.060, material="midnight", inner_material="shadow")
+    add_band(celestial, outer_x=0.162, outer_z=0.136, inner_x=0.131, inner_z=0.105,
+             y_top=-0.060, y_bottom=-0.047, material="trim", inner_material="trim")
+    add_band(celestial, outer_x=0.162, outer_z=0.136, inner_x=0.131, inner_z=0.105,
+             y_top=0.047, y_bottom=0.060, material="trim", inner_material="trim")
+    add_front_buckle(celestial, 0.139, y=0.005, material="metal", gem_material="turquoise")
+    add_star(celestial, (-0.072, -0.045, 0.124), 0.025, "silver")
+    add_star(celestial, (0.072, -0.045, 0.124), 0.025, "silver")
+    add_star(celestial, (0.0, -0.103, 0.145), 0.040, "moon", depth=0.018)
+    add_octahedron(celestial, (-0.119, 0.010, 0.094), (0.008, 0.008, 0.008), "turquoise")
+    add_octahedron(celestial, (0.119, 0.010, 0.094), (0.008, 0.008, 0.008), "turquoise")
+    models[celestial.name] = celestial
+
+    for model in models.values():
+        model.write()
+
+
+def png_chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+
+class PixelArt:
+    def __init__(self, width: int = 32, height: int = 32):
+        self.width = width
+        self.height = height
+        self.pixels = [[(0, 0, 0, 0) for _ in range(width)] for _ in range(height)]
+
+    def put(self, x: int, y: int, color: tuple[int, int, int, int]) -> None:
+        if 0 <= x < self.width and 0 <= y < self.height:
+            self.pixels[y][x] = color
+
+    def rect(self, x0: int, y0: int, x1: int, y1: int, color: tuple[int, int, int, int]) -> None:
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.put(x, y, color)
+
+    def line(self, x0: int, y0: int, x1: int, y1: int, color: tuple[int, int, int, int], width: int = 1) -> None:
+        dx, dy = abs(x1 - x0), abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        error = dx - dy
+        while True:
+            for oy in range(-(width // 2), width // 2 + 1):
+                for ox in range(-(width // 2), width // 2 + 1):
+                    self.put(x0 + ox, y0 + oy, color)
+            if x0 == x1 and y0 == y1:
+                break
+            twice = 2 * error
+            if twice > -dy:
+                error -= dy
+                x0 += sx
+            if twice < dx:
+                error += dx
+                y0 += sy
+
+    def arc(self, center_x: int, center_y: int, rx: int, ry: int, start: int, end: int, color: tuple[int, int, int, int], width: int) -> None:
+        points = []
+        for degree in range(start, end + 1, 4):
+            angle = math.radians(degree)
+            points.append((round(center_x + rx * math.cos(angle)), round(center_y + ry * math.sin(angle))))
+        for a, b in zip(points, points[1:]):
+            self.line(*a, *b, color, width)
+
+    def save(self, path: Path) -> None:
+        raw = bytearray()
+        for row in self.pixels:
+            raw.append(0)  # PNG filter: None
+            for rgba in row:
+                raw.extend(rgba)
+        header = struct.pack(">IIBBBBB", self.width, self.height, 8, 6, 0, 0, 0)
+        png = b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", header) + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + png_chunk(b"IEND", b"")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(png)
+
+
+def make_icon(name: str, *, base: tuple[int, int, int, int], edge: tuple[int, int, int, int], charm: tuple[int, int, int, int], detail: str) -> PixelArt:
+    image = PixelArt()
+    dark = (24, 25, 36, 255)
+    # Cropped studio card behind the necklace.
+    image.rect(4, 4, 27, 27, (31, 35, 49, 255))
+    image.rect(5, 5, 26, 26, (43, 48, 63, 255))
+    image.arc(16, 12, 10, 9, 3, 177, dark, 7)
+    image.arc(16, 11, 9, 8, 5, 175, edge, 5)
+    image.arc(16, 10, 8, 7, 8, 172, base, 3)
+    # Inner glints define the band as a raised, curved 3D accessory.
+    image.line(9, 14, 11, 21, (218, 191, 156, 255), 1)
+    image.line(23, 14, 21, 21, (218, 191, 156, 255), 1)
+    if detail == "spikes":
+        for x in (8, 12, 20, 24):
+            image.line(x, 15, x - (1 if x > 16 else -1), 11, (205, 214, 228, 255), 2)
+        image.rect(14, 20, 18, 23, edge)
+        image.rect(15, 21, 17, 22, charm)
+    elif detail == "rose":
+        image.rect(14, 19, 18, 23, charm)
+        image.put(13, 21, (252, 188, 174, 255))
+        image.put(19, 21, (252, 188, 174, 255))
+        image.put(16, 18, (252, 188, 174, 255))
+        image.put(16, 24, (60, 130, 87, 255))
+    elif detail == "star":
+        image.line(16, 19, 16, 27, edge, 1)
+        image.line(12, 23, 20, 23, edge, 1)
+        image.line(13, 20, 19, 26, edge, 1)
+        image.line(19, 20, 13, 26, edge, 1)
+        image.put(16, 23, charm)
+        image.put(8, 12, (235, 231, 194, 255))
+        image.put(24, 12, (235, 231, 194, 255))
+    else:
+        image.rect(14, 20, 18, 23, edge)
+        image.put(16, 22, charm)
+        image.put(16, 21, (255, 239, 194, 255))
+    image.put(7, 7, (226, 190, 127, 255))
+    image.put(24, 7, (226, 190, 127, 255))
+    return image
+
+
+def write_item_json() -> None:
+    entries = {
+        "midnight_choker": ("minecraft:black_dye", "minecraft:leather", "minecraft:gold_nugget", "minecraft:string"),
+        "rose_choker": ("minecraft:pink_dye", "minecraft:leather", "minecraft:red_dye", "minecraft:gold_nugget"),
+        "obsidian_spiked_collar": ("minecraft:black_dye", "minecraft:leather", "minecraft:iron_nugget", "minecraft:amethyst_shard"),
+        "celestial_collar": ("minecraft:lapis_lazuli", "minecraft:leather", "minecraft:gold_ingot", "minecraft:amethyst_shard"),
+    }
+    icons = {
+        "midnight_choker": dict(base=(54, 35, 64, 255), edge=(213, 158, 74, 255), charm=(129, 76, 163, 255), detail="gem"),
+        "rose_choker": dict(base=(165, 58, 95, 255), edge=(240, 159, 158, 255), charm=(208, 50, 91, 255), detail="rose"),
+        "obsidian_spiked_collar": dict(base=(41, 47, 62, 255), edge=(167, 178, 194, 255), charm=(100, 162, 212, 255), detail="spikes"),
+        "celestial_collar": dict(base=(34, 67, 127, 255), edge=(230, 174, 82, 255), charm=(73, 207, 211, 255), detail="star"),
+    }
+    for name, ingredients in entries.items():
+        (ITEM_DEFS / f"{name}.json").write_text(
+            '{\n  "model": {\n    "type": "minecraft:model",\n    "model": "tokira_accessories:item/' + name + '"\n  }\n}\n',
+            encoding="utf-8",
+        )
+        (ITEM_MODELS / f"{name}.json").write_text(
+            '{\n  "parent": "minecraft:item/generated",\n  "textures": {\n    "layer0": "tokira_accessories:item/' + name + '"\n  }\n}\n',
+            encoding="utf-8",
+        )
+        image = make_icon(name, **icons[name])
+        image.save(ITEM_TEXTURES / f"{name}.png")
+        recipe = {
+            "type": "minecraft:crafting_shapeless",
+            "category": "equipment",
+            "group": "tokira_accessories_neckwear",
+            "ingredients": list(ingredients),
+            "result": {"id": f"tokira_accessories:{name}"},
+        }
+        recipe_path = DATA / "recipe" / f"{name}.json"
+        recipe_path.parent.mkdir(parents=True, exist_ok=True)
+        import json
+        recipe_path.write_text(json.dumps(recipe, indent=2) + "\n", encoding="utf-8")
+
+        advancement = {
+            "parent": "minecraft:recipes/root",
+            "criteria": {
+                "has_material": {
+                    "trigger": "minecraft:inventory_changed",
+                    "conditions": {"items": [{"items": ingredients[0]}]},
+                },
+                "has_the_recipe": {
+                    "trigger": "minecraft:recipe_unlocked",
+                    "conditions": {"recipes": f"tokira_accessories:{name}"},
+                },
+            },
+            "requirements": [["has_material", "has_the_recipe"]],
+            "rewards": {"recipes": [f"tokira_accessories:{name}"]},
+        }
+        advancement_path = DATA / "advancement" / "recipes" / "misc" / f"{name}.json"
+        advancement_path.parent.mkdir(parents=True, exist_ok=True)
+        advancement_path.write_text(json.dumps(advancement, indent=2) + "\n", encoding="utf-8")
+
+    make_icon("icon", **icons["midnight_choker"]).save(ASSETS / "icon.png")
+
+
+def main() -> None:
+    build_models()
+    write_item_json()
+    print("Generated four OBJ/MTL neckwear meshes, icons, model definitions, recipes, and recipe advancements.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,9 @@
+.gradle/
+build/
+run/
+*.iml
+.idea/
+.vscode/
+node_modules/
+preview/dist/
+.DS_Store
