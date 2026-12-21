@@ -59,7 +59,7 @@ public final class NeckwearItem extends Item {
     private static void giveBack(Player player, NeckwearItem item) {
         ItemStack returned = new ItemStack(item);
         if (!player.addItem(returned)) {
-            player.drop(returned, false);
+            player.drop(returned, false, false);
         }
     }
 }
