@@ -23,7 +23,17 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build Fabric mod
-        run: ./gradlew --no-daemon clean build
+        run: ./gradlew --no-daemon clean build --console=plain 2>&1 | tee gradle-build.log
+      - name: Surface Gradle diagnostics on failure
+        if: failure()
+        run: |
+          if [[ -f gradle-build.log ]]; then
+            tail -n 25 gradle-build.log | while IFS= read -r line; do
+              line="${line//%/%25}"
+              line="${line//$'\r'/%0D}"
+              printf '::error title=Gradle build diagnostic::%s\n' "$line"
+            done
+          fi
       - name: Upload installable mod jar
         uses: actions/upload-artifact@v7
         with:
