@@ -32,7 +32,10 @@ public final class TokiraAccessories implements ModInitializer {
                 FabricCreativeModeTab.builder()
                         .title(Component.translatable("itemGroup.tokira_accessories.main"))
                         .icon(() -> new ItemStack(NeckwearItems.MIDNIGHT_CHOKER))
-                        .displayItems((parameters, output) -> NeckwearItems.all().forEach(output::accept))
+                        .displayItems((parameters, output) -> {
+                            NeckwearItems.all().forEach(output::accept);
+                            output.accept(NeckwearItems.O_RING);
+                        })
                         .build()
         );
     }

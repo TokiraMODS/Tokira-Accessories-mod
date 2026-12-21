@@ -13,11 +13,23 @@ import obsidianObjUrl from '../../src/main/resources/assets/tokira_accessories/m
 import obsidianMtlUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/obsidian_spiked_collar.mtl?url';
 import celestialObjUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/celestial_collar.obj?url';
 import celestialMtlUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/celestial_collar.mtl?url';
+import midnightORingObjUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/midnight_choker_o_ring.obj?url';
+import midnightORingMtlUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/midnight_choker_o_ring.mtl?url';
+import roseORingObjUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/rose_choker_o_ring.obj?url';
+import roseORingMtlUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/rose_choker_o_ring.mtl?url';
+import obsidianORingObjUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/obsidian_spiked_collar_o_ring.obj?url';
+import obsidianORingMtlUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/obsidian_spiked_collar_o_ring.mtl?url';
+import celestialORingObjUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/celestial_collar_o_ring.obj?url';
+import celestialORingMtlUrl from '../../src/main/resources/assets/tokira_accessories/models/neckwear/celestial_collar_o_ring.mtl?url';
 
 import midnightIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/midnight_choker.png?url';
 import roseIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/rose_choker.png?url';
 import obsidianIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/obsidian_spiked_collar.png?url';
 import celestialIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/celestial_collar.png?url';
+import midnightORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/midnight_choker_o_ring.png?url';
+import roseORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/rose_choker_o_ring.png?url';
+import obsidianORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/obsidian_spiked_collar_o_ring.png?url';
+import celestialORingIcon from '../../src/main/resources/assets/tokira_accessories/textures/item/celestial_collar_o_ring.png?url';
 
 const accessories = [
   {
@@ -64,8 +76,53 @@ const accessories = [
     icon: celestialIcon,
     filename: 'celestial_collar',
   },
+  {
+    id: 'midnight_choker_o_ring',
+    name: 'Midnight Choker with O-Ring',
+    kind: 'VELVET · O-RING',
+    formula: 'VELVET · GOLD TRIM · METAL O-RING',
+    detail: 'The Midnight Choker finished with a hollow, dimensional metal O-ring.',
+    objUrl: midnightORingObjUrl,
+    mtlUrl: midnightORingMtlUrl,
+    icon: midnightORingIcon,
+    filename: 'midnight_choker_o_ring',
+  },
+  {
+    id: 'rose_choker_o_ring',
+    name: 'Rose Choker with O-Ring',
+    kind: 'ROSE PETAL · O-RING',
+    formula: 'WINE VELVET · ROSE · METAL O-RING',
+    detail: 'The sculpted rose choker with a matching metal O-ring beneath the petals.',
+    objUrl: roseORingObjUrl,
+    mtlUrl: roseORingMtlUrl,
+    icon: roseORingIcon,
+    filename: 'rose_choker_o_ring',
+  },
+  {
+    id: 'obsidian_spiked_collar_o_ring',
+    name: 'Obsidian Spiked Collar with O-Ring',
+    kind: 'SPIKED · O-RING',
+    formula: 'OBSIDIAN LEATHER · SILVER SPIKES · O-RING',
+    detail: 'The spiked obsidian collar with a hollow silver O-ring mounted at the front.',
+    objUrl: obsidianORingObjUrl,
+    mtlUrl: obsidianORingMtlUrl,
+    icon: obsidianORingIcon,
+    filename: 'obsidian_spiked_collar_o_ring',
+  },
+  {
+    id: 'celestial_collar_o_ring',
+    name: 'Celestial Collar with O-Ring',
+    kind: 'STARLIGHT · O-RING',
+    formula: 'MIDNIGHT BLUE · BRASS · CELESTIAL O-RING',
+    detail: 'The celestial collar keeps its star pendant and adds a lower metal O-ring.',
+    objUrl: celestialORingObjUrl,
+    mtlUrl: celestialORingMtlUrl,
+    icon: celestialORingIcon,
+    filename: 'celestial_collar_o_ring',
+  },
 ];
 
+const totalAccessories = String(accessories.length).padStart(2, '0');
 const canvas = document.querySelector('#viewer');
 const list = document.querySelector('#accessory-list');
 const captionName = document.querySelector('#caption-name');
@@ -260,7 +317,7 @@ async function setAccessory(definition) {
   captionDetail.textContent = definition.formula;
   materialNote.textContent = definition.detail;
   const index = accessories.indexOf(definition) + 1;
-  document.querySelector('.corner-top-right').innerHTML = `0${index} <span>/</span> 04`;
+  document.querySelector('.corner-top-right').innerHTML = `0${index} <span>/</span> ${totalAccessories}`;
   downloadButton.disabled = true;
   try {
     const object = await loadAccessory(definition);

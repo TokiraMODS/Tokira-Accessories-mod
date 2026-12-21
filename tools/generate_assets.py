@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import struct
 import zlib
@@ -14,7 +15,23 @@ MODELS = ASSETS / "models/neckwear"
 ITEM_TEXTURES = ASSETS / "textures/item"
 ITEM_MODELS = ASSETS / "models/item"
 ITEM_DEFS = ASSETS / "items"
+LANG = ASSETS / "lang/en_us.json"
 DATA = ROOT / "src/main/resources/data/tokira_accessories"
+
+ORING_VARIANTS = {
+    "midnight_choker_o_ring": {
+        "base": "midnight_choker", "band_bottom": -0.052, "front_z": 0.134, "center_y": -0.150,
+    },
+    "rose_choker_o_ring": {
+        "base": "rose_choker", "band_bottom": -0.052, "front_z": 0.134, "center_y": -0.162,
+    },
+    "obsidian_spiked_collar_o_ring": {
+        "base": "obsidian_spiked_collar", "band_bottom": -0.083, "front_z": 0.140, "center_y": -0.194,
+    },
+    "celestial_collar_o_ring": {
+        "base": "celestial_collar", "band_bottom": -0.060, "front_z": 0.136, "center_y": -0.209,
+    },
+}
 
 
 class ObjBuilder:
@@ -215,6 +232,69 @@ def add_front_buckle(obj: ObjBuilder, outer_z: float, y: float = 0.0, material: 
         add_octahedron(obj, (0.0, y - 0.002, outer_z + 0.023), (0.022, 0.028, 0.014), gem_material)
 
 
+def add_torus(
+    obj: ObjBuilder,
+    center: tuple[float, float, float],
+    major_radius: float,
+    tube_radius: float,
+    material: str,
+    segments: int = 24,
+    tube_segments: int = 8,
+) -> None:
+    """Create a closed, hollow metal loop facing the mannequin's front (+Z)."""
+    cx, cy, cz = center
+    rings: list[list[int]] = []
+    for segment in range(segments):
+        angle = math.tau * segment / segments
+        ring: list[int] = []
+        for side in range(tube_segments):
+            tube_angle = math.tau * side / tube_segments
+            radius = major_radius + tube_radius * math.cos(tube_angle)
+            ring.append(obj.vertex(
+                cx + radius * math.cos(angle),
+                cy + radius * math.sin(angle),
+                cz + tube_radius * math.sin(tube_angle),
+            ))
+        rings.append(ring)
+
+    for segment in range(segments):
+        next_segment = (segment + 1) % segments
+        for side in range(tube_segments):
+            next_side = (side + 1) % tube_segments
+            obj.quad(
+                material,
+                rings[segment][side],
+                rings[next_segment][side],
+                rings[next_segment][next_side],
+                rings[segment][next_side],
+            )
+
+
+def add_o_ring(
+    obj: ObjBuilder,
+    *,
+    band_bottom: float,
+    front_z: float,
+    center_y: float,
+    material: str = "metal",
+) -> None:
+    major_radius = 0.034
+    tube_radius = 0.007
+    ring_top = center_y + major_radius + tube_radius
+    bridge_height = abs(band_bottom - ring_top) + 0.016
+    bridge_y = (band_bottom + ring_top) / 2
+
+    # A small metal hanger overlaps the collar's lower edge and the top of the loop.
+    add_box(obj, (0.0, bridge_y, front_z + 0.014), (0.034, bridge_height, 0.018), material)
+    add_torus(
+        obj,
+        (0.0, center_y, front_z + 0.031),
+        major_radius,
+        tube_radius,
+        material,
+    )
+
+
 def build_models() -> None:
     # Local +Z is the mannequin's front. The mesh itself is centered on the neck.
     models: dict[str, ObjBuilder] = {}
@@ -301,6 +381,19 @@ def build_models() -> None:
     add_octahedron(celestial, (-0.119, 0.010, 0.094), (0.008, 0.008, 0.008), "turquoise")
     add_octahedron(celestial, (0.119, 0.010, 0.094), (0.008, 0.008, 0.008), "turquoise")
     models[celestial.name] = celestial
+
+    for variant_name, spec in ORING_VARIANTS.items():
+        base = models[spec["base"]]
+        variant = ObjBuilder(variant_name, dict(base.materials))
+        variant.vertices = base.vertices.copy()
+        variant.faces = base.faces.copy()
+        add_o_ring(
+            variant,
+            band_bottom=spec["band_bottom"],
+            front_z=spec["front_z"],
+            center_y=spec["center_y"],
+        )
+        models[variant_name] = variant
 
     for model in models.values():
         model.write()
@@ -404,6 +497,38 @@ def make_icon(name: str, *, base: tuple[int, int, int, int], edge: tuple[int, in
     return image
 
 
+def add_o_ring_icon_detail(image: PixelArt) -> None:
+    """Add a tiny pixel-art metal loop to the lower edge of a collar icon."""
+    center_x, center_y = 16, 27
+    dark = (35, 40, 48, 255)
+    silver = (190, 200, 211, 255)
+    highlight = (245, 238, 220, 255)
+    for y in range(center_y - 4, center_y + 5):
+        for x in range(center_x - 4, center_x + 5):
+            distance = math.hypot(x - center_x, y - center_y)
+            if 2.8 <= distance <= 4.2:
+                image.put(x, y, dark)
+            if 3.1 <= distance <= 3.8:
+                image.put(x, y, silver)
+    image.put(14, 24, highlight)
+
+
+def make_o_ring_icon() -> PixelArt:
+    image = PixelArt()
+    background = (43, 48, 63, 255)
+    image.rect(4, 4, 27, 27, (31, 35, 49, 255))
+    image.rect(5, 5, 26, 26, background)
+    for y in range(6, 27):
+        for x in range(6, 27):
+            distance = math.hypot(x - 16, y - 16)
+            if 6.0 <= distance <= 9.3:
+                color = (38, 43, 53, 255) if distance > 8.4 else (160, 174, 192, 255)
+                image.put(x, y, color)
+    image.put(10, 11, (239, 242, 246, 255))
+    image.put(11, 10, (239, 242, 246, 255))
+    return image
+
+
 def write_item_json() -> None:
     entries = {
         "midnight_choker": ("minecraft:black_dye", "minecraft:leather", "minecraft:gold_nugget", "minecraft:string"),
@@ -417,27 +542,52 @@ def write_item_json() -> None:
         "obsidian_spiked_collar": dict(base=(41, 47, 62, 255), edge=(167, 178, 194, 255), charm=(100, 162, 212, 255), detail="spikes"),
         "celestial_collar": dict(base=(34, 67, 127, 255), edge=(230, 174, 82, 255), charm=(73, 207, 211, 255), detail="star"),
     }
+    display_names = {
+        "midnight_choker": "Midnight Choker",
+        "rose_choker": "Rose Choker",
+        "obsidian_spiked_collar": "Obsidian Spiked Collar",
+        "celestial_collar": "Celestial Collar",
+    }
+
+    entries["o_ring"] = ("minecraft:iron_nugget",) * 4
+    display_names["o_ring"] = "O-Ring"
+    for variant_name, spec in ORING_VARIANTS.items():
+        entries[variant_name] = (f"tokira_accessories:{spec['base']}", "tokira_accessories:o_ring")
+        display_names[variant_name] = f"{display_names[spec['base']]} with O-Ring"
+
     for name, ingredients in entries.items():
-        (ITEM_DEFS / f"{name}.json").write_text(
-            '{\n  "model": {\n    "type": "minecraft:model",\n    "model": "tokira_accessories:item/' + name + '"\n  }\n}\n',
-            encoding="utf-8",
-        )
-        (ITEM_MODELS / f"{name}.json").write_text(
-            '{\n  "parent": "minecraft:item/generated",\n  "textures": {\n    "layer0": "tokira_accessories:item/' + name + '"\n  }\n}\n',
-            encoding="utf-8",
-        )
-        image = make_icon(name, **icons[name])
+        ITEM_DEFS.mkdir(parents=True, exist_ok=True)
+        ITEM_MODELS.mkdir(parents=True, exist_ok=True)
+        (ITEM_DEFS / f"{name}.json").write_text(json.dumps({
+            "model": {
+                "type": "minecraft:model",
+                "model": f"tokira_accessories:item/{name}",
+            },
+        }, indent=2) + "\n", encoding="utf-8")
+        (ITEM_MODELS / f"{name}.json").write_text(json.dumps({
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"tokira_accessories:item/{name}"},
+        }, indent=2) + "\n", encoding="utf-8")
+
+        if name == "o_ring":
+            image = make_o_ring_icon()
+        elif name in ORING_VARIANTS:
+            image = make_icon(name, **icons[ORING_VARIANTS[name]["base"]])
+            add_o_ring_icon_detail(image)
+        else:
+            image = make_icon(name, **icons[name])
         image.save(ITEM_TEXTURES / f"{name}.png")
+
+        is_component = name == "o_ring"
         recipe = {
             "type": "minecraft:crafting_shapeless",
-            "category": "equipment",
-            "group": "tokira_accessories_neckwear",
+            "category": "misc" if is_component else "equipment",
+            "group": "tokira_accessories_components" if is_component else "tokira_accessories_neckwear",
             "ingredients": list(ingredients),
             "result": {"id": f"tokira_accessories:{name}"},
         }
         recipe_path = DATA / "recipe" / f"{name}.json"
         recipe_path.parent.mkdir(parents=True, exist_ok=True)
-        import json
         recipe_path.write_text(json.dumps(recipe, indent=2) + "\n", encoding="utf-8")
 
         advancement = {
@@ -459,13 +609,21 @@ def write_item_json() -> None:
         advancement_path.parent.mkdir(parents=True, exist_ok=True)
         advancement_path.write_text(json.dumps(advancement, indent=2) + "\n", encoding="utf-8")
 
+    translations = {
+        "itemGroup.tokira_accessories.main": "Tokira Accessories",
+        "message.tokira_accessories.equipped": "You put on the neck accessory.",
+        "message.tokira_accessories.removed": "You take off the neck accessory.",
+    }
+    translations.update({f"item.tokira_accessories.{name}": label for name, label in display_names.items()})
+    LANG.parent.mkdir(parents=True, exist_ok=True)
+    LANG.write_text(json.dumps(translations, indent=2) + "\n", encoding="utf-8")
     make_icon("icon", **icons["midnight_choker"]).save(ASSETS / "icon.png")
 
 
 def main() -> None:
     build_models()
     write_item_json()
-    print("Generated four OBJ/MTL neckwear meshes, icons, model definitions, recipes, and recipe advancements.")
+    print("Generated eight OBJ/MTL neckwear meshes, the O-Ring component, icons, recipes, and recipe advancements.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "tokira_accessories_neckwear",
+  "ingredients": [
+    "tokira_accessories:obsidian_spiked_collar",
+    "tokira_accessories:o_ring"
+  ],
+  "result": {
+    "id": "tokira_accessories:obsidian_spiked_collar_o_ring"
+  }
+}

@@ -1,9 +1,14 @@
 {
   "itemGroup.tokira_accessories.main": "Tokira Accessories",
+  "message.tokira_accessories.equipped": "You put on the neck accessory.",
+  "message.tokira_accessories.removed": "You take off the neck accessory.",
   "item.tokira_accessories.midnight_choker": "Midnight Choker",
   "item.tokira_accessories.rose_choker": "Rose Choker",
   "item.tokira_accessories.obsidian_spiked_collar": "Obsidian Spiked Collar",
   "item.tokira_accessories.celestial_collar": "Celestial Collar",
-  "message.tokira_accessories.equipped": "You put on the neck accessory.",
-  "message.tokira_accessories.removed": "You take off the neck accessory."
+  "item.tokira_accessories.o_ring": "O-Ring",
+  "item.tokira_accessories.midnight_choker_o_ring": "Midnight Choker with O-Ring",
+  "item.tokira_accessories.rose_choker_o_ring": "Rose Choker with O-Ring",
+  "item.tokira_accessories.obsidian_spiked_collar_o_ring": "Obsidian Spiked Collar with O-Ring",
+  "item.tokira_accessories.celestial_collar_o_ring": "Celestial Collar with O-Ring"
 }

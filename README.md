@@ -1,17 +1,16 @@
 # Tokira Accessories — Fabric 26.3
 
-A small Fabric mod that adds four wearable neck accessories with real low-poly 3D meshes:
+Adds four original wearable neck accessories and four matching O-ring upgrades, all with low-poly 3D meshes:
 
-- Midnight Choker
-- Rose Choker
-- Obsidian Spiked Collar
-- Celestial Collar
+- Midnight Choker, Rose Choker, Obsidian Spiked Collar, and Celestial Collar
+- A wearable O-ring version of each collar
+- A craftable O-Ring component
 
-Right-click an accessory in your hand to wear it. Right-click the same one to take it off, or right-click a different one to swap; in survival the previous accessory is returned to your inventory (or dropped if it is full). The worn item is saved on the player and synchronized to tracking clients, so it renders on other players too. The client render layer draws the OBJ mesh around the neck and remains visible in third-person/F5.
+Craft an O-Ring from four iron nuggets, then combine it shapelessly with any of the four original collars to make that collar's O-ring version. Right-click a wearable neck accessory to equip it. Right-click the same one to remove it, or a different one to swap; in survival, the previous accessory returns to your inventory (or drops if full). The worn item is saved on the player and synchronized to tracking clients. The client render layer draws each matching OBJ mesh around the neck in third-person/F5.
 
 ## Try the models without launching Minecraft
 
-Run `npm install` then `npm run dev` from the repository root. The interactive browser viewer is a separate Three.js preview at the Vite URL; it shows a blocky player head, visible neck and shoulders, lets you orbit the model, switch accessories and skin tone, and download the currently selected OBJ/MTL pair.
+Run `npm install` then `npm run dev` from the repository root. The separate Three.js preview has all eight wearable styles, with orbit controls, skin-tone swatches, and a download for the selected OBJ/MTL pair.
 
 ## Build / install
 
@@ -22,8 +21,8 @@ Run `npm install` then `npm run dev` from the repository root. The interactive b
 
 Build with `./gradlew build`. Install the remapped (non-`-dev`, non-`-sources`) JAR from `build/libs/` together with Fabric API in the instance's `mods` folder. The GitHub Actions artifact contains the JAR outputs from that folder.
 
-Items are in the Tokira Accessories creative tab and have shapeless crafting recipes. The OBJ meshes and their matching MTL material files live in `src/main/resources/assets/tokira_accessories/models/neckwear/`; both the in-game renderer and the browser preview read those same model assets.
+Wearables and the O-Ring component are in the Tokira Accessories creative tab. Shapeless recipes craft the O-Ring and each of its four collar upgrades. The OBJ meshes and matching MTL materials live in `src/main/resources/assets/tokira_accessories/models/neckwear/`; the in-game renderer and browser preview use those same files.
 
 ## Development note
 
-The mod targets Minecraft 26.3's unobfuscated Mojang class names and Java 25 toolchain. This sandbox has no local Java/Gradle runtime, so the Gradle build is wired to GitHub Actions; compile and runtime integration still need validation in a 26.3 Fabric client.
+The mod targets Minecraft 26.3's Mojang class names and Java 25. GitHub Actions runs the Gradle build; this workspace cannot launch Minecraft, so in-game rendering still needs a client-side play test.
