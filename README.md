@@ -20,7 +20,7 @@ Run `npm install` then `npm run dev` from the repository root. The interactive b
 - Fabric API **0.170.0+26.3 or a compatible 26.3 build**
 - Java **25 or newer**
 
-Build with `./gradlew build`. Install `build/libs/tokira-accessories-1.0.0.jar` and Fabric API in the instance's `mods` folder. The repository's GitHub Actions build uploads the installable jar as an artifact.
+Build with `./gradlew build`. Install the remapped (non-`-dev`, non-`-sources`) JAR from `build/libs/` together with Fabric API in the instance's `mods` folder. The GitHub Actions artifact contains the JAR outputs from that folder.
 
 Items are in the Tokira Accessories creative tab and have shapeless crafting recipes. The OBJ meshes and their matching MTL material files live in `src/main/resources/assets/tokira_accessories/models/neckwear/`; both the in-game renderer and the browser preview read those same model assets.
 

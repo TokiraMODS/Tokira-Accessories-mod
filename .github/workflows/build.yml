@@ -34,11 +34,6 @@ jobs:
               printf '::error title=Gradle build diagnostic::%s\n' "$line"
             done
           fi
-      - name: Report built JAR filenames
-        run: |
-          while IFS= read -r filename; do
-            printf '::notice title=Built JAR::%s\n' "$filename"
-          done < <(find build/libs -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | sort)
       - name: Upload installable mod jar
         uses: actions/upload-artifact@v7
         with:

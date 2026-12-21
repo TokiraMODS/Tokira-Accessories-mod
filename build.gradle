@@ -53,10 +53,6 @@ jar {
     }
 }
 
-tasks.named('remapJar') {
-    archiveFileName.set("${project.property('archives_base_name')}-${project.version}.jar")
-}
-
 publishing {
     publications {
         create('mavenJava', MavenPublication) {
