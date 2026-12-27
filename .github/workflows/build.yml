@@ -41,3 +41,28 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download built mod jar
+        uses: actions/download-artifact@v7
+        with:
+          name: tokira-accessories-minecraft-26.3
+      - name: List built jars
+        run: ls -la *.jar
+      - name: Create release with mod jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Tokira Accessories build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated build of commit ${GITHUB_SHA}. Installable Fabric mod jar for Minecraft 26.3." \
+            *.jar
