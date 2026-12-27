@@ -26,6 +26,14 @@ jobs:
         run: ./gradlew --no-daemon clean build --console=plain 2>&1 | tee gradle-build.log
       - name: Inventory generated jars
         run: find build -name '*.jar' -printf '%p %s bytes\n' | tee jar-inventory.txt
+      - name: Attempt explicit remapJar
+        run: |
+          ./gradlew --no-daemon remapJar --console=plain 2>&1 | tail -40 > remap-attempt.log
+          find build -name '*.jar' -printf 'after remapJar: %p %s bytes\n' >> jar-inventory.txt
+      - name: Build without configuration cache
+        run: |
+          ./gradlew --no-daemon -Dorg.gradle.configuration-cache=false clean build --console=plain 2>&1 | tail -40 > no-cache-build.log
+          find build -name '*.jar' -printf 'no-cache build: %p %s bytes\n' | tee -a jar-inventory.txt
       - name: Surface Gradle diagnostics on failure
         if: failure()
         run: |
@@ -44,6 +52,9 @@ jobs:
             build/libs/*.jar
             build/devlibs/*.jar
             jar-inventory.txt
+            gradle-build.log
+            remap-attempt.log
+            no-cache-build.log
           if-no-files-found: error
           retention-days: 30
 
@@ -79,9 +90,13 @@ jobs:
             echo '```'
             cat jar-inventory.txt 2>/dev/null || echo 'jar-inventory.txt missing'
             echo '```'
-            echo '## Artifact contents'
+            echo '## remapJar attempt (tail)'
             echo '```'
-            cat downloaded-files.txt 2>/dev/null || echo 'downloaded-files.txt missing'
+            tail -20 remap-attempt.log 2>/dev/null || echo 'remap-attempt.log missing'
+            echo '```'
+            echo '## Build without configuration cache (tail)'
+            echo '```'
+            tail -20 no-cache-build.log 2>/dev/null || echo 'no-cache-build.log missing'
             echo '```'
           } > release-notes.md
           shopt -s nullglob
