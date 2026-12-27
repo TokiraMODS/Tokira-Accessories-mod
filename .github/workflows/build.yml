@@ -26,14 +26,8 @@ jobs:
         run: ./gradlew --no-daemon clean build --console=plain 2>&1 | tee gradle-build.log
       - name: Inventory generated jars
         run: find build -name '*.jar' -printf '%p %s bytes\n' | tee jar-inventory.txt
-      - name: Attempt explicit remapJar
-        run: |
-          ./gradlew --no-daemon remapJar --console=plain 2>&1 | tail -40 > remap-attempt.log
-          find build -name '*.jar' -printf 'after remapJar: %p %s bytes\n' >> jar-inventory.txt
-      - name: Build without configuration cache
-        run: |
-          ./gradlew --no-daemon -Dorg.gradle.configuration-cache=false clean build --console=plain 2>&1 | tail -40 > no-cache-build.log
-          find build -name '*.jar' -printf 'no-cache build: %p %s bytes\n' | tee -a jar-inventory.txt
+      - name: Check mod jar contents
+        run: unzip -l build/libs/tokira-accessories-1.0.0.jar | tee jar-check.txt
       - name: Surface Gradle diagnostics on failure
         if: failure()
         run: |
@@ -52,9 +46,7 @@ jobs:
             build/libs/*.jar
             build/devlibs/*.jar
             jar-inventory.txt
-            gradle-build.log
-            remap-attempt.log
-            no-cache-build.log
+            jar-check.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -75,7 +67,7 @@ jobs:
       - name: Collect built jars
         run: |
           mkdir -p release-assets
-          find . -type d -name release-assets -prune -o -type f -name '*.jar' -print0 |
+          find . -type d -name release-assets -prune -o -type f -name '*.jar' ! -name '*-sources.jar' -print0 |
             xargs -0 -I{} cp {} release-assets/
           ls -la release-assets
       - name: Create release with mod jar
@@ -86,17 +78,15 @@ jobs:
           {
             echo "Automated build of commit ${GITHUB_SHA} (${GITHUB_REF_NAME})."
             echo
+            echo 'Installable Fabric mod jar for Minecraft 26.3: `tokira-accessories-1.0.0.jar`.'
+            echo
             echo '## Gradle jar inventory'
             echo '```'
             cat jar-inventory.txt 2>/dev/null || echo 'jar-inventory.txt missing'
             echo '```'
-            echo '## remapJar attempt (tail)'
+            echo '## Mod jar contents (key entries)'
             echo '```'
-            tail -20 remap-attempt.log 2>/dev/null || echo 'remap-attempt.log missing'
-            echo '```'
-            echo '## Build without configuration cache (tail)'
-            echo '```'
-            tail -20 no-cache-build.log 2>/dev/null || echo 'no-cache-build.log missing'
+            grep -E 'fabric\.mod\.json|tokira|neckwear' jar-check.txt 2>/dev/null | head -40 || echo 'jar-check.txt missing'
             echo '```'
           } > release-notes.md
           shopt -s nullglob
