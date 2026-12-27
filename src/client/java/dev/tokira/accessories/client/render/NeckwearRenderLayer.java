@@ -38,10 +38,11 @@ public final class NeckwearRenderLayer extends RenderLayer<AvatarRenderState, Pl
         }
 
         poseStack.pushPose();
-        // Avatar render layers use model coordinates: negative Y points up. The OBJ files use regular Y-up.
-        // This pivot puts the band just below the head while the extra flip converts the OBJ to model space.
-        poseStack.translate(0.0F, -1.43F, 0.0F);
+        // Avatar layer space: blocks, +Y points down, origin at the neck line (head bottom edge).
+        // Flip the Y-up OBJ first, then drop the band a hair below the neck so it hugs the collarbone
+        // and hangs the pendant down the chest.
         poseStack.scale(1.0F, -1.0F, 1.0F);
+        poseStack.translate(0.0F, -0.06F, 0.0F);
         for (Identifier texture : mesh.textureLayers()) {
             nodeCollector.submitCustomGeometry(
                     poseStack,
