@@ -24,6 +24,8 @@ jobs:
         run: chmod +x ./gradlew
       - name: Build Fabric mod
         run: ./gradlew --no-daemon clean build --console=plain 2>&1 | tee gradle-build.log
+      - name: Inventory generated jars
+        run: find build -name '*.jar' -printf '%p %s bytes\n' | tee jar-inventory.txt
       - name: Surface Gradle diagnostics on failure
         if: failure()
         run: |
@@ -38,7 +40,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: tokira-accessories-minecraft-26.3
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            build/devlibs/*.jar
+            jar-inventory.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -53,16 +58,24 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: tokira-accessories-minecraft-26.3
-      - name: List built jars
-        run: ls -la *.jar
+      - name: List downloaded files
+        run: ls -la
       - name: Create release with mod jar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${GITHUB_RUN_NUMBER}"
+          {
+            echo "Automated build of commit ${GITHUB_SHA}."
+            echo
+            echo '## Jar inventory (downloaded from build artifact)'
+            echo '```'
+            cat jar-inventory.txt 2>/dev/null || echo 'jar-inventory.txt missing'
+            echo '```'
+          } > release-notes.md
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Tokira Accessories build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated build of commit ${GITHUB_SHA}. Installable Fabric mod jar for Minecraft 26.3." \
+            --notes-file release-notes.md \
             *.jar
