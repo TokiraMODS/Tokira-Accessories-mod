@@ -59,23 +59,39 @@ jobs:
         with:
           name: tokira-accessories-minecraft-26.3
       - name: List downloaded files
-        run: ls -la
+        run: |
+          find . -type f | sort | tee downloaded-files.txt
+      - name: Collect built jars
+        run: |
+          mkdir -p release-assets
+          find . -type d -name release-assets -prune -o -type f -name '*.jar' -print0 |
+            xargs -0 -I{} cp {} release-assets/
+          ls -la release-assets
       - name: Create release with mod jar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${GITHUB_RUN_NUMBER}"
           {
-            echo "Automated build of commit ${GITHUB_SHA}."
+            echo "Automated build of commit ${GITHUB_SHA} (${GITHUB_REF_NAME})."
             echo
-            echo '## Jar inventory (downloaded from build artifact)'
+            echo '## Gradle jar inventory'
             echo '```'
             cat jar-inventory.txt 2>/dev/null || echo 'jar-inventory.txt missing'
             echo '```'
+            echo '## Artifact contents'
+            echo '```'
+            cat downloaded-files.txt 2>/dev/null || echo 'downloaded-files.txt missing'
+            echo '```'
           } > release-notes.md
+          shopt -s nullglob
+          jars=(release-assets/*.jar)
+          if (( ${#jars[@]} == 0 )); then
+            echo 'WARNING: no jars found in artifact' >> release-notes.md
+          fi
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Tokira Accessories build ${GITHUB_RUN_NUMBER}" \
             --notes-file release-notes.md \
-            *.jar
+            "${jars[@]}"
